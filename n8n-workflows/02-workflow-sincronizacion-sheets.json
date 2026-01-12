@@ -1,0 +1,83 @@
+{
+  "name": "02 - Sincronización Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "eventos-sheets",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-sheets",
+      "name": "Webhook Sheets",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300],
+      "webhookId": "eventos-sheets"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"logged\", \"evento\": \"{{ $json.evento }}\"}",
+        "options": {}
+      },
+      "id": "respond-sheets",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "CONFIGURAR_DOCUMENT_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Hoja1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.timestamp }}",
+            "Evento": "={{ $json.evento }}",
+            "ID": "={{ $json.data.servicio_id || $json.data.comentario_id || 'N/A' }}",
+            "Nombre": "={{ $json.data.nombre_servicio || $json.data.titulo || 'N/A' }}",
+            "Descripcion": "={{ $json.data.descripcion || $json.data.texto || 'N/A' }}",
+            "Datos_Completos": "={{ JSON.stringify($json.data) }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-node",
+      "name": "Registrar en Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [650, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CONFIGURAR_CREDENCIAL",
+          "name": "Google Sheets"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Sheets": {
+      "main": [
+        [
+          { "node": "Responder OK", "type": "main", "index": 0 },
+          { "node": "Registrar en Sheets", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [{ "name": "Taller4" }]
+}

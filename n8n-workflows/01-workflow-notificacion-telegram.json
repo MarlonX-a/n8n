@@ -1,0 +1,94 @@
+{
+  "name": "01 - Notificación Telegram con IA",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "eventos",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-node",
+      "name": "Webhook Eventos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300],
+      "webhookId": "eventos"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"received\", \"evento\": \"{{ $json.evento }}\"}",
+        "options": {}
+      },
+      "id": "respond-node",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "values": [
+            {
+              "content": "=Eres un asistente que genera mensajes cortos y amigables para notificaciones de Telegram.\n\nEvento recibido:\n- Tipo: {{ $json.evento }}\n- Timestamp: {{ $json.timestamp }}\n- Datos: {{ JSON.stringify($json.data) }}\n\nGenera un mensaje de notificación breve (máximo 2 líneas) que sea informativo y profesional. Incluye emojis relevantes."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "openai-node",
+      "name": "Procesar con IA",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [650, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "CONFIGURAR_CREDENCIAL",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "CONFIGURAR_CHAT_ID",
+        "text": "={{ $json.message.content }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "telegram-node",
+      "name": "Enviar Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [850, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR_CREDENCIAL",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Eventos": {
+      "main": [
+        [
+          { "node": "Responder OK", "type": "main", "index": 0 },
+          { "node": "Procesar con IA", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Procesar con IA": {
+      "main": [
+        [{ "node": "Enviar Telegram", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [{ "name": "Taller4" }]
+}

@@ -1,0 +1,120 @@
+{
+  "name": "03 - Sistema de Alertas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "eventos-alertas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-alertas",
+      "name": "Webhook Alertas",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300],
+      "webhookId": "eventos-alertas"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"evaluated\", \"evento\": \"{{ $json.evento }}\"}",
+        "options": {}
+      },
+      "id": "respond-alertas",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "condition-critico",
+              "leftValue": "={{ $json.evento }}",
+              "rightValue": "servicio.eliminado",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "if-critico",
+      "name": "¿Es Crítico?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "CONFIGURAR_CHAT_ID",
+        "text": "=🚨 <b>ALERTA CRÍTICA</b> 🚨\n\n⚠️ Evento: {{ $json.evento }}\n📅 Fecha: {{ $json.timestamp }}\n📋 Datos: {{ JSON.stringify($json.data) }}\n\n<i>Requiere atención inmediata</i>",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "telegram-critico",
+      "name": "Alerta Crítica",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [900, 200],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR_CREDENCIAL",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "CONFIGURAR_CHAT_ID",
+        "text": "=ℹ️ <b>Evento Normal</b>\n\n📌 Tipo: {{ $json.evento }}\n📅 Fecha: {{ $json.timestamp }}\n\n<i>Solo informativo</i>",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "telegram-normal",
+      "name": "Notificación Normal",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [900, 400],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR_CREDENCIAL",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook Alertas": {
+      "main": [
+        [
+          { "node": "Responder OK", "type": "main", "index": 0 },
+          { "node": "¿Es Crítico?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "¿Es Crítico?": {
+      "main": [
+        [{ "node": "Alerta Crítica", "type": "main", "index": 0 }],
+        [{ "node": "Notificación Normal", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [{ "name": "Taller4" }]
+}
